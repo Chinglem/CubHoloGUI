@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "holoui",
+  "version": "${version}",
+  "name": "CubHoloGUI",
+  "description": "Move Vivecraft VR UI with compact in-UI controls and optional delayed head follow.",
+  "icon": "assets/holoui/icon.png",
+  "authors": [
+    "VRCub"
+  ],
+  "license": "All-Rights-Reserved",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.vrcub.mcvrgrabber.McVrGrabberClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.14",
+    "minecraft": "1.21.4",
+    "fabric-api": "*"
+  }
+}

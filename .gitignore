@@ -1,0 +1,9 @@
+.gradle/
+.tools/
+build/
+run/
+output/
+BuildTools.log.txt
+*.log
+*.tmp
+*.bak

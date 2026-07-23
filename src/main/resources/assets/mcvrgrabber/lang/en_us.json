@@ -1,0 +1,5 @@
+{
+  "holoui.button.move.tooltip": "Hold to move UI with right controller",
+  "holoui.button.head_follow_off.tooltip": "Head follow: OFF",
+  "holoui.button.head_follow_on.tooltip": "Head follow: ON (smooth lag)"
+}

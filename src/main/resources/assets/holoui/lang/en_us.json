@@ -1,0 +1,8 @@
+{
+  "holoui.button.move.char": "======",
+  "holoui.button.head_follow_off.char": "H",
+  "holoui.button.head_follow_on.char": "L",
+  "holoui.button.move.tooltip": "Hold strip to move UI; hold trigger + push stick to adjust distance",
+  "holoui.button.head_follow_off.tooltip": "Head follow: OFF",
+  "holoui.button.head_follow_on.tooltip": "Head follow: ON (smooth lag)"
+}
