@@ -7,3 +7,4 @@ BuildTools.log.txt
 *.log
 *.tmp
 *.bak
+.copilot-modmenu-*.jar
