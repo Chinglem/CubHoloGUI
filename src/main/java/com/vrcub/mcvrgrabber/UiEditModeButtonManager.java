@@ -1,6 +1,7 @@
 package com.vrcub.mcvrgrabber;
 
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
@@ -10,25 +11,23 @@ import net.minecraft.network.chat.Component;
 final class UiEditModeButtonManager {
     private static final int BUTTON_SIZE = 18;
     private static final int TOP = 6;
-    private static final int BOTTOM_MARGIN = 6;
-    private static final int MOVE_STRIP_WIDTH = 96;
-    private static final int MOVE_STRIP_HEIGHT = 12;
+    private static final int GAP = 3;
     private static final int LEFT_MOUSE_BUTTON = 0;
 
     private UiEditModeButtonManager() {
     }
 
     static void attach(Screen screen, int scaledWidth, int scaledHeight) {
-        if (screen == null || !VivecraftBridge.isVrRunning()) {
+        if (screen == null || !VivecraftBridge.isVrRunning() || !UiDragController.isModEnabled()) {
             return;
         }
 
-        int moveX = (scaledWidth - MOVE_STRIP_WIDTH) / 2;
-        int moveY = scaledHeight - MOVE_STRIP_HEIGHT - BOTTOM_MARGIN;
+        int moveX = scaledWidth - (BUTTON_SIZE * 2) - GAP - 6;
+        int moveY = TOP;
         int headX = scaledWidth - BUTTON_SIZE - 6;
 
         Button moveButton = Button.builder(Component.translatable("holoui.button.move.char"), clicked -> {
-        }).bounds(moveX, moveY, MOVE_STRIP_WIDTH, MOVE_STRIP_HEIGHT).build();
+        }).bounds(moveX, moveY, BUTTON_SIZE, BUTTON_SIZE).build();
         moveButton.setTooltip(Tooltip.create(Component.translatable("holoui.button.move.tooltip")));
 
         Button headButton = Button.builder(buildHeadButtonLabel(), clicked -> {
@@ -43,7 +42,7 @@ final class UiEditModeButtonManager {
 
         ScreenMouseEvents.afterMouseClick(screen).register((scr, event, handled) -> {
             if (event.button() == LEFT_MOUSE_BUTTON &&
-                inButton(event.x(), event.y(), moveX, moveY, MOVE_STRIP_WIDTH, MOVE_STRIP_HEIGHT)) {
+                inButton(event.x(), event.y(), moveX, moveY, BUTTON_SIZE, BUTTON_SIZE)) {
                 UiDragController.setMoveHoldActive(true);
             }
             return handled;
@@ -54,7 +53,7 @@ final class UiEditModeButtonManager {
             }
             return handled;
         });
-
+        ScreenEvents.remove(screen).register(UiDragController::onScreenRemoved);
     }
 
     private static Component buildHeadButtonLabel() {

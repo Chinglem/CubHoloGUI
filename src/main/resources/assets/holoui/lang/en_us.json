@@ -1,8 +1,11 @@
 {
-  "holoui.button.move.char": "======",
+  "holoui.config.title": "CubHoloGUI Settings",
+  "holoui.config.enabled_on": "CubHoloGUI: Enabled",
+  "holoui.config.enabled_off": "CubHoloGUI: Disabled",
+  "holoui.button.move.char": "M",
   "holoui.button.head_follow_off.char": "H",
   "holoui.button.head_follow_on.char": "L",
-  "holoui.button.move.tooltip": "Hold strip to move UI; hold trigger + push stick to adjust distance",
+  "holoui.button.move.tooltip": "Hold to move UI with right controller",
   "holoui.button.head_follow_off.tooltip": "Head follow: OFF",
   "holoui.button.head_follow_on.tooltip": "Head follow: ON (smooth lag)"
 }

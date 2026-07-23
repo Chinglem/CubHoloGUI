@@ -3,11 +3,11 @@
 This mod adds **VRChat-like world-space UI dragging** for Vivecraft:
 
 - Open any Minecraft UI in Vivecraft VR mode.
-- A thin bottom strip appears at the bottom center: press-and-hold it to move the UI.
-- While holding the strip, hold trigger and push that hand's stick to move UI nearer/farther.
+- A small `M` button at top-right: press-and-hold it to move the UI.
 - A small `H/L` button at top-right toggles delayed head-follow mode (`L` = on).
 - Head-follow uses smooth lag (about a few seconds), not instant lock.
-- UI pose is shared across screens (for example Main Menu -> Singleplayer/Multiplayer).
+- UI position/rotation changes are temporary and reset when UI is closed or reopened.
+- Enable/disable CubHoloGUI in `Mod Menu -> CubHoloGUI -> Config`.
 
 ## Current target
 

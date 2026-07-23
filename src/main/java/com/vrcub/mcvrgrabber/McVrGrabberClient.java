@@ -12,6 +12,8 @@ public class McVrGrabberClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         LOGGER.info("[mcvrgrabber] client init");
+        CubHoloGuiConfig.load();
+        UiDragController.setModEnabled(CubHoloGuiConfig.isModEnabled());
         ClientTickEvents.END_CLIENT_TICK.register(UiDragController::tick);
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) ->
             UiEditModeButtonManager.attach(screen, scaledWidth, scaledHeight)

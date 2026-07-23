@@ -7,11 +7,6 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 public final class UiDragController {
-    private enum ControllerHand {
-        RIGHT,
-        LEFT
-    }
-
     private enum FollowMode {
         NONE,
         CONTROLLER,
@@ -21,19 +16,17 @@ public final class UiDragController {
     private static boolean dragging;
     private static boolean moveHoldActive;
     private static boolean headFollowEnabled;
+    private static boolean modEnabled = true;
     private static FollowMode followMode = FollowMode.NONE;
-    private static ControllerHand activeControllerHand = ControllerHand.RIGHT;
     private static final Vector3f localOffset = new Vector3f();
     private static final Matrix4f localRotation = new Matrix4f();
-    private static final Vector3f sharedGuiPos = new Vector3f();
-    private static final Matrix4f sharedGuiRot = new Matrix4f();
-    private static boolean sharedPoseCaptured;
+    private static final Vector3f originalGuiPos = new Vector3f();
+    private static final Matrix4f originalGuiRot = new Matrix4f();
+    private static boolean originalPoseCaptured;
     private static final Vector3f smoothedHeadPos = new Vector3f();
     private static final Quaternionf smoothedHeadRot = new Quaternionf();
     private static boolean headSmoothingInit;
     private static final float HEAD_SMOOTH_SECONDS = 2.0f;
-    private static final float CONTROLLER_DEPTH_STEP_PER_TICK = 0.03f;
-    private static final float MIN_CONTROLLER_DISTANCE = 0.20f;
     private static final float TICK_SECONDS = 0.05f;
     private static String currentScreenKey;
     private static boolean initLogged;
@@ -53,15 +46,13 @@ public final class UiDragController {
 
         Screen screen = client.gui.screen();
         if (screen == null) {
-            currentScreenKey = null;
-            dragging = false;
-            moveHoldActive = false;
-            followMode = FollowMode.NONE;
-            headSmoothingInit = false;
+            restoreOriginalIfNeeded();
+            clearScreenState();
             return;
         }
 
         if (!VivecraftBridge.isVrRunning()) {
+            restoreOriginalIfNeeded();
             dragging = false;
             moveHoldActive = false;
             return;
@@ -76,14 +67,21 @@ public final class UiDragController {
 
         String screenKey = screen.getClass().getName();
         if (!screenKey.equals(currentScreenKey)) {
+            restoreOriginalIfNeeded();
             currentScreenKey = screenKey;
-            if (sharedPoseCaptured) {
-                VivecraftBridge.setGuiPosRoom(new Vector3f(sharedGuiPos));
-                VivecraftBridge.setGuiRotationRoom(new Matrix4f(sharedGuiRot));
-                guiPos = new Vector3f(sharedGuiPos);
-                guiRot = new Matrix4f(sharedGuiRot);
-            }
+            originalGuiPos.set(guiPos);
+            originalGuiRot.set(guiRot);
+            originalPoseCaptured = true;
             dragging = false;
+        }
+
+        if (!modEnabled) {
+            restoreOriginalIfNeeded();
+            dragging = false;
+            moveHoldActive = false;
+            followMode = FollowMode.NONE;
+            headSmoothingInit = false;
+            return;
         }
 
         FollowMode mode = moveHoldActive ? FollowMode.CONTROLLER : (headFollowEnabled ? FollowMode.HEAD : FollowMode.NONE);
@@ -100,19 +98,11 @@ public final class UiDragController {
             followMode = mode;
         }
 
-        if (mode == FollowMode.CONTROLLER) {
-            selectControllerHandByTrigger();
-        }
-
         Vector3f sourcePos;
         Matrix4f sourceRot;
         if (mode == FollowMode.CONTROLLER) {
-            sourcePos = activeControllerHand == ControllerHand.RIGHT ?
-                VivecraftBridge.getRightControllerPosRoom() :
-                VivecraftBridge.getLeftControllerPosRoom();
-            sourceRot = activeControllerHand == ControllerHand.RIGHT ?
-                VivecraftBridge.getRightControllerRotationRoom() :
-                VivecraftBridge.getLeftControllerRotationRoom();
+            sourcePos = VivecraftBridge.getRightControllerPosRoom();
+            sourceRot = VivecraftBridge.getRightControllerRotationRoom();
         } else {
             sourcePos = VivecraftBridge.getHmdPosRoom();
             sourceRot = VivecraftBridge.getHmdRotationRoom();
@@ -128,15 +118,6 @@ public final class UiDragController {
             controllerInverse.transformDirection(worldOffset, localOffset);
             controllerInverse.mul(guiRot, localRotation);
             dragging = true;
-        }
-
-        if (mode == FollowMode.CONTROLLER && isActiveTriggerDown()) {
-            float depthInput = activeControllerHand == ControllerHand.RIGHT ?
-                VivecraftBridge.getRightDepthAdjustInput() :
-                VivecraftBridge.getLeftDepthAdjustInput();
-            if (Math.abs(depthInput) > 0.01f) {
-                adjustControllerDistance(depthInput);
-            }
         }
 
         Matrix4f controllerRotNow = new Matrix4f(sourceRot);
@@ -158,20 +139,19 @@ public final class UiDragController {
             smoothedHeadRot.slerp(targetQuat, alpha);
             VivecraftBridge.setGuiPosRoom(new Vector3f(smoothedHeadPos));
             VivecraftBridge.setGuiRotationRoom(new Matrix4f().set(smoothedHeadRot));
-            sharedGuiPos.set(smoothedHeadPos);
-            sharedGuiRot.set(new Matrix4f().set(smoothedHeadRot));
-            sharedPoseCaptured = true;
         } else {
             headSmoothingInit = false;
             VivecraftBridge.setGuiPosRoom(targetPos);
             VivecraftBridge.setGuiRotationRoom(targetRot);
-            sharedGuiPos.set(targetPos);
-            sharedGuiRot.set(targetRot);
-            sharedPoseCaptured = true;
         }
     }
 
     static void setMoveHoldActive(boolean active) {
+        if (!modEnabled) {
+            moveHoldActive = false;
+            dragging = false;
+            return;
+        }
         if (moveHoldActive == active) {
             return;
         }
@@ -183,38 +163,60 @@ public final class UiDragController {
         return headFollowEnabled;
     }
 
+    public static boolean isModEnabled() {
+        return modEnabled;
+    }
+
+    public static void setModEnabled(boolean enabled) {
+        if (modEnabled == enabled) {
+            return;
+        }
+        modEnabled = enabled;
+        if (!enabled) {
+            restoreOriginalIfNeeded();
+            clearScreenState();
+            return;
+        }
+        dragging = false;
+        moveHoldActive = false;
+        followMode = FollowMode.NONE;
+        headSmoothingInit = false;
+    }
+
     static void toggleHeadFollow() {
+        if (!modEnabled) {
+            return;
+        }
         headFollowEnabled = !headFollowEnabled;
         dragging = false;
         headSmoothingInit = false;
     }
 
-    private static void selectControllerHandByTrigger() {
-        boolean rightTrigger = VivecraftBridge.isRightTriggerDown();
-        boolean leftTrigger = VivecraftBridge.isLeftTriggerDown();
-        if (rightTrigger && !leftTrigger) {
-            activeControllerHand = ControllerHand.RIGHT;
-        } else if (leftTrigger && !rightTrigger) {
-            activeControllerHand = ControllerHand.LEFT;
+    static void onScreenRemoved(Screen screen) {
+        if (screen == null || currentScreenKey == null) {
+            return;
         }
+        if (!screen.getClass().getName().equals(currentScreenKey)) {
+            return;
+        }
+        restoreOriginalIfNeeded();
+        clearScreenState();
     }
 
-    private static boolean isActiveTriggerDown() {
-        return activeControllerHand == ControllerHand.RIGHT ?
-            VivecraftBridge.isRightTriggerDown() :
-            VivecraftBridge.isLeftTriggerDown();
+    private static void restoreOriginalIfNeeded() {
+        if (!originalPoseCaptured) {
+            return;
+        }
+        VivecraftBridge.setGuiPosRoom(new Vector3f(originalGuiPos));
+        VivecraftBridge.setGuiRotationRoom(new Matrix4f(originalGuiRot));
+        originalPoseCaptured = false;
     }
 
-    private static void adjustControllerDistance(float depthInput) {
-        Vector3f direction = new Vector3f(localOffset);
-        float currentDistance = direction.length();
-        if (currentDistance < 0.0001f) {
-            direction.set(0.0f, 0.0f, -1.0f);
-            currentDistance = 1.0f;
-        } else {
-            direction.div(currentDistance);
-        }
-        float nextDistance = Math.max(MIN_CONTROLLER_DISTANCE, currentDistance + depthInput * CONTROLLER_DEPTH_STEP_PER_TICK);
-        localOffset.set(direction.mul(nextDistance));
+    private static void clearScreenState() {
+        currentScreenKey = null;
+        dragging = false;
+        moveHoldActive = false;
+        followMode = FollowMode.NONE;
+        headSmoothingInit = false;
     }
 }
